@@ -1,6 +1,6 @@
 Name:           xcp-ng-config
 Version:        0
-Release:        2%{?dist}
+Release:        3%{?dist}
 
 Summary:        XCP-ng configuration files
 Group:          System Environment/Base
@@ -8,6 +8,13 @@ License:        GPL-2.0-or-later
 URL:            https://github.com/xcp-ng-rpms/xcp-ng-config
 
 Obsoletes:      xcp-ng-release < 8.99.0-0.8.ydi.17
+# the presets of systemd, moved from xcp-ng-release-presets
+Provides:       xs-presets = 1.4
+Obsoletes:      xcp-ng-release-presets < 8.99.0-5
+Requires(posttrans): systemd
+
+Source0:        89-default.preset
+Source1:        99-default-disable.preset
 
 %description
 XCP-ng configuration files
@@ -21,6 +28,9 @@ ln -s /dev/null %{buildroot}%{_sysconfdir}/systemd/system/stunnel.service
 # conflict, which prevents ssh from being reliably available at boot when
 # configured in xapi
 ln -s /dev/null %{buildroot}%{_sysconfdir}/systemd/system/sshd.socket
+
+install -D -m 644 %{_sourcedir}/89-default.preset %{_sourcedir}/99-default-disable.preset \
+    -t %{buildroot}%{_prefix}/lib/systemd/system-preset
 
 # enable persistent systemd journal
 install -d -m755 %{buildroot}/var/log/journal
@@ -99,6 +109,26 @@ WXkBeeAt8tYCd3Yo8OJfoLsRxKhEUhxD/Oc6WKWSJyLK4hG0wRppeeuk0ORs101w
 -----END PGP PUBLIC KEY BLOCK-----
 EOF
 
+# Apply the presets once all the packages are installed. On the first installation, apply all of them, to disable the
+# units enabled before then:
+# - systemd applies all the presets when it is installed, before ours exist;
+# - the packages installed before this one apply their presets without ours;
+# - some packages enable their units in their scriptlets, whatever the presets say.
+# On an update, only enable units, not to disable those enabled by hand.
+%post
+if [ $1 -eq 1 ]; then
+    mkdir -p %{_localstatedir}/lib/rpm-state/%{name}
+    touch %{_localstatedir}/lib/rpm-state/%{name}/first-install
+fi
+
+%posttrans
+if [ -e %{_localstatedir}/lib/rpm-state/%{name}/first-install ]; then
+    systemctl preset-all || :
+    rm -rf %{_localstatedir}/lib/rpm-state/%{name}
+else
+    systemctl preset-all --preset-mode=enable-only || :
+fi
+
 %files
 %config(noreplace) %{_sysconfdir}/ssh/sshd_config.d/00-custom.conf
 %config %{_sysconfdir}/ssh/sshd_config.d/30-xcpng.conf
@@ -111,6 +141,9 @@ EOF
 /var/log/journal/
 
 %changelog
+* Mon Dec 07 2026 Gaëtan Lehmann <gaetan.lehmann@vates.tech> - 0-3
+- Move the presets from xcp-ng-release-presets, with disable * after those of systemd
+
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
 - mask sshd.socket
