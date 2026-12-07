@@ -20,15 +20,6 @@ Source1:        99-default-disable.preset
 XCP-ng configuration files
 
 %install
-# mask stunnel.service, we use only stunnel@xapi.service
-install -d -m755 %{buildroot}%{_sysconfdir}/systemd/system
-ln -s /dev/null %{buildroot}%{_sysconfdir}/systemd/system/stunnel.service
-
-# mask sshd.socket, we use only sshd.service: having both enabled makes them
-# conflict, which prevents ssh from being reliably available at boot when
-# configured in xapi
-ln -s /dev/null %{buildroot}%{_sysconfdir}/systemd/system/sshd.socket
-
 install -D -m 644 %{_sourcedir}/89-default.preset %{_sourcedir}/99-default-disable.preset \
     -t %{buildroot}%{_prefix}/lib/systemd/system-preset
 
@@ -133,8 +124,6 @@ fi
 %config(noreplace) %{_sysconfdir}/ssh/sshd_config.d/00-custom.conf
 %config %{_sysconfdir}/ssh/sshd_config.d/30-xcpng.conf
 %config(noreplace) %{_sysconfdir}/systemd/journald.conf.d/90-custom.conf
-%{_sysconfdir}/systemd/system/sshd.socket
-%{_sysconfdir}/systemd/system/stunnel.service
 %{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-xcpng9
 %{_sysconfdir}/yum.repos.d/
 %{_prefix}/lib/systemd/
@@ -143,6 +132,7 @@ fi
 %changelog
 * Mon Dec 07 2026 Gaëtan Lehmann <gaetan.lehmann@vates.tech> - 0-3
 - Move the presets from xcp-ng-release-presets, with disable * after those of systemd
+- Drop the masks of stunnel.service and sshd.socket, which disable * covers
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
