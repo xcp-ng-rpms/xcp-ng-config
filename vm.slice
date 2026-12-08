@@ -1,0 +1,9 @@
+[Unit]
+Description=VM blkio slice
+Before=xapi-domains.service
+
+[Slice]
+BlockIOWeight=100
+
+[Install]
+RequiredBy=multi-user.target
