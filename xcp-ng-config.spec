@@ -12,14 +12,98 @@ Obsoletes:      xcp-ng-release < 8.99.0-0.8.ydi.17
 Provides:       xs-presets = 1.4
 Obsoletes:      xcp-ng-release-presets < 8.99.0-5
 Requires(posttrans): systemd
+# the configuration of the host, moved from xcp-ng-release-config, which xapi and xcp-ng-deps still require
+Provides:       xcp-ng-release-config = 8.99.0-5
+Obsoletes:      xcp-ng-release-config < 8.99.0-5
+BuildRequires:  systemd-rpm-macros
+Requires:       grep sed coreutils systemd logrotate
+Requires(post): systemd
+Requires(preun): systemd
+Requires(postun): systemd
+Requires(post): grep sed
 
 Source0:        89-default.preset
 Source1:        99-xcpng-default-disable.preset
+# the files of xcp-ng-release-config, branded, named after their directory when their own name is not unique
+Source20:       dhclient.d-xs.sh
+Source21:       logrotate.d-drbd
+Source22:       logrotate.d-xcp-http-nbd-servers
+Source23:       logrotate.d-xenserver
+Source24:       blacklist-vfunc-drivers.conf
+Source25:       bonding.conf
+Source26:       mptbase.conf
+Source27:       motd.xs
+Source28:       history.sh
+Source29:       xcp-ng-prompt.sh
+Source30:       profile.d-xs.sh
+Source31:       90-dom0.conf
+Source32:       90-net.conf
+Source33:       91-net-ipv6.conf
+Source34:       chrony-wait.service.d-override.conf
+Source35:       fcoe.service.d-local.conf
+Source36:       lldpad.service.d-local.conf
+Source37:       openvswitch.service.d-local.conf
+Source38:       portreserve.service.d-local.conf
+Source39:       vm.slice
+Source40:       30-memory.rules
+Source41:       56-block-scsi-generic.rules
+Source42:       99-bridge.rules
+Source43:       bfs-interfaces
+Source44:       fcoe_driver
+Source45:       iscsi-bfs-dhcp
+Source46:       move-kernel-messages
+Source47:       set-printk-console
+Source48:       xen-cmdline
+Source49:       curlrc
+Source50:       wgetrc
+Source51:       update-issue
+Source52:       iscsi-bfs-dhcp.service
+Source53:       move-kernel-messages.service
+Source54:       syslog.target
+Source55:       update-issue.service
+Source56:       xs-fcoe.service
 
 %description
 XCP-ng configuration files
 
 %install
+# Install the files with their modes in the archive of xcp-ng-release, like xcp-ng-release-config: %files makes the
+# scripts executable. Executable in the build root, their shebangs would be changed, or refused, by brp-mangle-shebangs.
+cd %{_sourcedir}
+install -D -m 644 dhclient.d-xs.sh %{buildroot}%{_sysconfdir}/dhcp/dhclient.d/xs.sh
+for f in drbd xcp-http-nbd-servers xenserver; do
+    install -D -m 644 logrotate.d-$f %{buildroot}%{_sysconfdir}/logrotate.d/$f
+done
+install -D -m 644 blacklist-vfunc-drivers.conf bonding.conf mptbase.conf -t %{buildroot}%{_sysconfdir}/modprobe.d
+install -D -m 644 motd.xs -t %{buildroot}%{_sysconfdir}
+install -D -m 644 history.sh xcp-ng-prompt.sh -t %{buildroot}%{_sysconfdir}/profile.d
+install -D -m 644 profile.d-xs.sh %{buildroot}%{_sysconfdir}/profile.d/xs.sh
+install -D -m 644 90-dom0.conf 90-net.conf 91-net-ipv6.conf -t %{buildroot}%{_sysconfdir}/sysctl.d
+install -D -m 644 chrony-wait.service.d-override.conf \
+    %{buildroot}%{_sysconfdir}/systemd/system/chrony-wait.service.d/override.conf
+for unit in fcoe lldpad openvswitch portreserve; do
+    install -D -m 644 $unit.service.d-local.conf %{buildroot}%{_sysconfdir}/systemd/system/$unit.service.d/local.conf
+done
+install -D -m 644 vm.slice -t %{buildroot}%{_sysconfdir}/systemd/system
+install -D -m 644 30-memory.rules 56-block-scsi-generic.rules 99-bridge.rules -t %{buildroot}%{_sysconfdir}/udev/rules.d
+install -D -m 755 bfs-interfaces move-kernel-messages set-printk-console -t %{buildroot}/opt/xensource/libexec
+install -D -m 644 fcoe_driver iscsi-bfs-dhcp xen-cmdline -t %{buildroot}/opt/xensource/libexec
+install -D -m 644 curlrc %{buildroot}/root/.curlrc
+install -D -m 644 wgetrc %{buildroot}/root/.wgetrc
+install -D -m 644 update-issue -t %{buildroot}/sbin
+install -D -m 644 iscsi-bfs-dhcp.service move-kernel-messages.service syslog.target update-issue.service \
+    xs-fcoe.service -t %{buildroot}%{_unitdir}
+cd -
+
+# Prevent spawning gettys on tty1 and tty2
+# Not getty@tty1 and getty@tty2, whose masks a full preset-all removes: the presets disable getty@.service instead.
+mkdir -p %{buildroot}%{_sysconfdir}/systemd/system
+ln -s ../../../dev/null %{buildroot}%{_sysconfdir}/systemd/system/autovt@tty1.service
+ln -s ../../../dev/null %{buildroot}%{_sysconfdir}/systemd/system/autovt@tty2.service
+
+# HACK avoid overriding system setting with a broken one
+sed -i '/^kernel.core_pattern=/ s/^/#/' %{buildroot}%{_sysconfdir}/sysctl.d/90-dom0.conf
+
 install -D -m 644 %{SOURCE0} %{SOURCE1} -t %{buildroot}%{_prefix}/lib/systemd/system-preset
 
 # enable persistent systemd journal
@@ -107,6 +191,31 @@ if [ $1 -eq 1 ]; then
     mkdir -p %{_localstatedir}/lib/rpm-state/%{name}
     touch %{_localstatedir}/lib/rpm-state/%{name}/first-install
 fi
+%systemd_post move-kernel-messages.service
+%systemd_post update-issue.service
+%systemd_post xs-fcoe.service
+%systemd_post vm.slice
+
+# Add myhostname to the hosts line of nsswitch.conf if it is not there already.
+# This needs to be kept until the next upgrade-only release after 8.0.
+grep -q '^hosts:.*myhostname' %{_sysconfdir}/nsswitch.conf || sed -i 's/^hosts:.*/\0 myhostname/' %{_sysconfdir}/nsswitch.conf
+
+# Add ntp configuration to /etc/sysconfig/network which is written
+# normally by the installer.
+# This needs to be kept until the next upgrade-only release after 8.0.
+grep -q '^NTPSERVERARGS=' %{_sysconfdir}/sysconfig/network || echo 'NTPSERVERARGS="iburst prefer"' >> %{_sysconfdir}/sysconfig/network
+
+%preun
+%systemd_preun move-kernel-messages.service
+%systemd_preun update-issue.service
+%systemd_preun xs-fcoe.service
+%systemd_preun vm.slice
+
+%postun
+%systemd_postun move-kernel-messages.service
+%systemd_postun update-issue.service
+%systemd_postun xs-fcoe.service
+%systemd_postun vm.slice
 
 %posttrans
 if [ -e %{_localstatedir}/lib/rpm-state/%{name}/first-install ]; then
@@ -125,10 +234,45 @@ fi
 %{_prefix}/lib/systemd/
 /var/log/journal/
 
+# the files of xcp-ng-release-config
+%defattr(0644,root,root,0755)
+%config(noreplace) %{_sysconfdir}/modprobe.d/*.conf
+%config(noreplace) %{_sysconfdir}/motd.xs
+%config(noreplace) %{_sysconfdir}/profile.d/*.sh
+%config(noreplace) %{_sysconfdir}/sysctl.d/*.conf
+%{_sysconfdir}/logrotate.d/*
+%{_sysconfdir}/udev/rules.d/*.rules
+%{_sysconfdir}/systemd/system/*
+# XCP-ng 8.3: we don't ship the xenserver.conf file
+# If more useful files were added since in xapi.conf.d, re-enable this.
+#%%{_sysconfdir}/xapi.conf.d/*.conf
+# %%{_unitdir}/* is already listed above, in %%{_prefix}/lib/systemd/
+%attr(0755,-,-) /sbin/update-issue
+%attr(0755,-,-) /opt/xensource/libexec/xen-cmdline
+%attr(0755,-,-) /opt/xensource/libexec/bfs-interfaces
+%attr(0755,-,-) /opt/xensource/libexec/iscsi-bfs-dhcp
+%attr(0755,-,-) /opt/xensource/libexec/fcoe_driver
+%attr(0755,-,-) %{_sysconfdir}/dhcp/dhclient.d/xs.sh
+
+# kernel logging to VT2
+%attr(0755,-,-) /opt/xensource/libexec/move-kernel-messages
+%attr(0755,-,-) /opt/xensource/libexec/set-printk-console
+
+# harden ciphers / TLS version used by curl/wget
+/root/.curlrc
+/root/.wgetrc
+
 %changelog
 * Mon Dec 07 2026 Gaëtan Lehmann <gaetan.lehmann@vates.tech> - 0-3
 - Move the presets from xcp-ng-release-presets, with disable * after those of systemd
 - Drop the masks of stunnel.service and sshd.socket, which disable * covers
+- Move the configuration from xcp-ng-release-config
+- Require logrotate and grep, rather than patch
+- Configure xs-fcoe with the fcoe-utils of EL10
+- Run the Python scripts with python3
+- Drop the shebangs of the profile.d scripts
+- Mask the units by relative symlinks
+- Disable getty@.service, rather than mask getty@tty1 and getty@tty2
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
