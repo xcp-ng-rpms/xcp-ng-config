@@ -63,7 +63,6 @@ Source52:       iscsi-bfs-dhcp.service
 Source53:       move-kernel-messages.service
 Source54:       syslog.target
 Source55:       update-issue.service
-Source56:       xs-fcoe.service
 
 %description
 XCP-ng configuration files
@@ -93,8 +92,8 @@ install -D -m 644 fcoe_driver iscsi-bfs-dhcp xen-cmdline -t %{buildroot}/opt/xen
 install -D -m 644 curlrc %{buildroot}/root/.curlrc
 install -D -m 644 wgetrc %{buildroot}/root/.wgetrc
 install -D -m 644 update-issue -t %{buildroot}/sbin
-install -D -m 644 iscsi-bfs-dhcp.service move-kernel-messages.service syslog.target update-issue.service \
-    xs-fcoe.service -t %{buildroot}%{_unitdir}
+install -D -m 644 iscsi-bfs-dhcp.service move-kernel-messages.service syslog.target \
+    update-issue.service -t %{buildroot}%{_unitdir}
 cd -
 
 # Prevent spawning gettys on tty1 and tty2
@@ -210,7 +209,6 @@ if [ $1 -eq 1 ]; then
 fi
 %systemd_post move-kernel-messages.service
 %systemd_post update-issue.service
-%systemd_post xs-fcoe.service
 %systemd_post vm.slice
 
 # Add myhostname to the hosts line of nsswitch.conf if it is not there already.
@@ -225,13 +223,11 @@ grep -q '^NTPSERVERARGS=' %{_sysconfdir}/sysconfig/network || echo 'NTPSERVERARG
 %preun
 %systemd_preun move-kernel-messages.service
 %systemd_preun update-issue.service
-%systemd_preun xs-fcoe.service
 %systemd_preun vm.slice
 
 %postun
 %systemd_postun move-kernel-messages.service
 %systemd_postun update-issue.service
-%systemd_postun xs-fcoe.service
 %systemd_postun vm.slice
 
 %posttrans
@@ -289,6 +285,7 @@ fi
 - Start chronyd once the network is online
 - Move the configuration from xcp-ng-release-config
 - Require logrotate and grep, rather than patch
+- Drop xs-fcoe
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
