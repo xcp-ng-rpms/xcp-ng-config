@@ -16,11 +16,11 @@ Requires(posttrans): systemd
 Provides:       xcp-ng-release-config = 8.99.0-5
 Obsoletes:      xcp-ng-release-config < 8.99.0-5
 BuildRequires:  systemd-rpm-macros
-Requires:       grep sed coreutils patch systemd
+Requires:       grep sed coreutils systemd logrotate
 Requires(post): systemd
 Requires(preun): systemd
 Requires(postun): systemd
-Requires(post): sed
+Requires(post): grep sed
 
 Source0:        89-xcpng.preset
 Source1:        99-default-disable.preset
@@ -288,6 +288,7 @@ fi
 - Disable xs-fcoe and the units of FCoE
 - Start chronyd once the network is online
 - Move the configuration from xcp-ng-release-config
+- Require logrotate and grep, rather than patch
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
