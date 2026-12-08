@@ -201,3 +201,7 @@ enable sr_health_check.timer
 enable linstor-monitor.service
 enable lldpad.socket
 enable fcoemon.socket
+
+# No getty on tty1, for xsconsole: 90-systemd.preset enables getty@.service, whose default instance is tty1. A mask of
+# getty@tty1 made preset-all fail, and a full preset-all removed the mask.
+disable getty@.service
