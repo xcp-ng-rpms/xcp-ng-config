@@ -116,6 +116,16 @@ cat > %{buildroot}%{_prefix}/lib/systemd/journald.conf.d/00-xcpng.conf <<'EOF'
 # allow use of 3G of the 3.3G log filesystem (default was 10%)
 SystemMaxUse=3G
 EOF
+
+# Start chronyd once the management network is up. Started before, it could not resolve its servers, nor get those
+# of DHCP: it only synchronized the clock at its next try, half a minute later, and xapi waits for it.
+install -d -m755 %{buildroot}%{_prefix}/lib/systemd/system/chronyd.service.d
+cat > %{buildroot}%{_prefix}/lib/systemd/system/chronyd.service.d/50-xcpng.conf <<'EOF'
+[Unit]
+Wants=network-online.target
+After=network-online.target
+EOF
+
 # place for users to set their own overrides
 install -d -m755 %{buildroot}%{_sysconfdir}/systemd/journald.conf.d
 cat > %{buildroot}%{_sysconfdir}/systemd/journald.conf.d/90-custom.conf <<'EOF'
@@ -273,6 +283,7 @@ fi
 - Drop the shebangs of the profile.d scripts
 - Mask the units by relative symlinks
 - Disable getty@.service, rather than mask getty@tty1 and getty@tty2
+- Start chronyd once the network is online
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
