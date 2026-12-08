@@ -126,6 +126,14 @@ Wants=network-online.target
 After=network-online.target
 EOF
 
+# Show the status of the units at boot, like XCP-ng 8.3: the quiet of the kernel command line hides it but for
+# failures, and the screen showed a blinking cursor until xsconsole.
+install -d -m755 %{buildroot}%{_prefix}/lib/systemd/system.conf.d
+cat > %{buildroot}%{_prefix}/lib/systemd/system.conf.d/50-xcpng.conf <<'EOF'
+[Manager]
+ShowStatus=yes
+EOF
+
 # place for users to set their own overrides
 install -d -m755 %{buildroot}%{_sysconfdir}/systemd/journald.conf.d
 cat > %{buildroot}%{_sysconfdir}/systemd/journald.conf.d/90-custom.conf <<'EOF'
@@ -284,6 +292,7 @@ fi
 - Mask the units by relative symlinks
 - Disable getty@.service, rather than mask getty@tty1 and getty@tty2
 - Start chronyd once the network is online
+- Show the status of the units at boot
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
