@@ -287,6 +287,7 @@ fi
 - Require logrotate and grep, rather than patch
 - Drop xs-fcoe
 - Run the Python scripts with python3
+- Drop the shebangs of the profile.d scripts
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
