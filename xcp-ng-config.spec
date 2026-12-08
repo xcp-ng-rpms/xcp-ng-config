@@ -269,6 +269,7 @@ fi
 - Drop the masks of stunnel.service and sshd.socket, which disable * covers
 - Move the configuration from xcp-ng-release-config
 - Require logrotate and grep, rather than patch
+- Configure xs-fcoe with the fcoe-utils of EL10
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
