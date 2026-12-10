@@ -85,6 +85,8 @@ disable polkit.service
 
 disable iscsid.*
 disable iscsiuio.*
+disable iscsi-starter.service
+disable iscsi-onboot.service
 enable iptables.service
 enable make-dummy-sr.service
 enable dom0term.service
