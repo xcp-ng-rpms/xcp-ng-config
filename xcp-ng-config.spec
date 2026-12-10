@@ -15,12 +15,14 @@ Requires(posttrans): systemd
 
 Source0:        89-default.preset
 Source1:        99-default-disable.preset
+# the presets of almalinux-release, which xcp-ng-release replaces
+Source2:        90-default.preset
 
 %description
 XCP-ng configuration files
 
 %install
-install -D -m 644 %{_sourcedir}/89-default.preset %{_sourcedir}/99-default-disable.preset \
+install -D -m 644 %{_sourcedir}/89-default.preset %{_sourcedir}/90-default.preset %{_sourcedir}/99-default-disable.preset \
     -t %{buildroot}%{_prefix}/lib/systemd/system-preset
 
 # enable persistent systemd journal
@@ -133,6 +135,7 @@ fi
 * Mon Dec 07 2026 Gaëtan Lehmann <gaetan.lehmann@vates.tech> - 0-3
 - Move the presets from xcp-ng-release-presets, with disable * after those of systemd
 - Drop the masks of stunnel.service and sshd.socket, which disable * covers
+- Ship the presets of AlmaLinux 10, and only what differs from them in ours
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service
