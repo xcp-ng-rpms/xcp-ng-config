@@ -137,6 +137,7 @@ fi
 - Drop the masks of stunnel.service and sshd.socket, which disable * covers
 - Ship the presets of AlmaLinux 10, and only what differs from them in ours
 - Disable iscsi-starter and iscsi-onboot
+- Disable xs-fcoe and the units of FCoE
 
 * Fri Nov 27 2026 Yann Dirson <yann.dirson@vates.tech> - 0-2
 - mask stunnel.service

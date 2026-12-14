@@ -97,9 +97,6 @@ enable xenstored.socket
 enable xen-init-dom0.service
 enable move-kernel-messages.service
 enable update-issue.service
-enable lldpad.service
-enable xs-fcoe.service
-enable fcoe.service
 enable restoreeswitchcfg.service
 
 # Enable portreserve for xha (CA-118361)
@@ -144,5 +141,3 @@ enable iscsi-bfs-dhcp.service
 enable openvswitch.service
 enable sr_health_check.timer
 enable linstor-monitor.service
-enable lldpad.socket
-enable fcoemon.socket
