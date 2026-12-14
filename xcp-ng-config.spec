@@ -1,6 +1,6 @@
 Name:           xcp-ng-config
 Version:        0
-Release:        3%{?dist}
+Release:        4%{?dist}
 
 Summary:        XCP-ng configuration files
 Group:          System Environment/Base
@@ -56,14 +56,76 @@ install -d -m 755 %{buildroot}%{_sysconfdir}/yum.repos.d
 cat > %{buildroot}%{_sysconfdir}/yum.repos.d/xcp-ng.repo <<'EOF'
 # This file will be overwritten on upgrade, do not modify
 [xcp-ng-base]
-name=XCP-ng 9 proto
+name=XCP-ng 9 proto - base
+baseurl=https://updates.xcp-ng.org/9/9.0/base/x86_64_v2/
+priority=1
+failovermethod=priority
+skip_if_unavailable=False
+enabled=1
+
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-xcpng9
+repo_gpgcheck=1
+gpgcheck=1
+
+[xcp-ng-updates]
+name=XCP-ng 9 proto - updates
+baseurl=https://updates.xcp-ng.org/9/9.0/updates/x86_64_v2/
+priority=1
+failovermethod=priority
+skip_if_unavailable=False
+enabled=1
+
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-xcpng9
+repo_gpgcheck=1
+gpgcheck=1
+
+[xcp-ng-candidates]
+name=XCP-ng 9 proto - candidates
+baseurl=https://updates.xcp-ng.org/9/9.0/candidates/x86_64_v2/
+priority=1
+failovermethod=priority
+skip_if_unavailable=False
+enabled=0
+
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-xcpng9
+repo_gpgcheck=1
+gpgcheck=1
+
+[xcp-ng-testing]
+name=XCP-ng 9 proto - testing
+baseurl=https://updates.xcp-ng.org/9/9.0/testing/x86_64_v2/
+priority=1
+failovermethod=priority
+skip_if_unavailable=False
+enabled=0
+
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-xcpng9
+repo_gpgcheck=1
+gpgcheck=1
+
+[xcp-ng-ci]
+name=XCP-ng 9 proto - ci
+baseurl=https://updates.xcp-ng.org/9/9.0/ci/x86_64_v2/
+priority=1
+failovermethod=priority
+skip_if_unavailable=False
+enabled=0
+
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-xcpng9
+repo_gpgcheck=1
+gpgcheck=1
+
+[xcp-ng-incoming]
+name=XCP-ng 9 proto - incoming
 baseurl=https://updates.xcp-ng.org/9/9.0/incoming/x86_64_v2/
 priority=1
 failovermethod=priority
 skip_if_unavailable=False
-# nothing signed yet
-#gpgkey=https://xcp-ng.org/RPM-GPG-KEY-xcpng
-gpgcheck=0
+enabled=0
+
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-xcpng9
+repo_gpgcheck=1
+gpgcheck=1
 EOF
 
 # Permit ssh root login
@@ -142,6 +204,9 @@ fi
 /var/log/journal/
 
 %changelog
+* Mon Dec 14 2026 Yann Dirson <yann.dirson@vates.tech> - 0-4
+- Switch dnf repositories to the usual base/updates/.../incoming pipeline
+
 * Mon Dec 07 2026 Gaëtan Lehmann <gaetan.lehmann@vates.tech> - 0-3
 - Move the presets from xcp-ng-release-presets, with disable * after those of systemd
 - Drop the masks of stunnel.service and sshd.socket, which disable * covers
